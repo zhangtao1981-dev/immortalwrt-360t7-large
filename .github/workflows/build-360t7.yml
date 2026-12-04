@@ -28,13 +28,13 @@ jobs:
 
       - name: Clone ImmortalWrt source
         run: |
-          git clone --depth 1 -b openwrt-24.10 https://github.com openwrt
+          git clone --depth 1 -b openwrt-24.10 https://github.com/immortalwrt/immortalwrt.git openwrt
 
       - name: Add PassWall feeds & Update
         working-directory: ./openwrt
         run: |
-          sed -i '1i src-git passwall_packages https://github.com' feeds.conf.default
-          sed -i '2i src-git passwall_luci https://github.com' feeds.conf.default
+          sed -i '1i src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main' feeds.conf.default
+          sed -i '2i src-git passwall_luci https://github.com/Openwrt-Passwall/openwrt-passwall.git;main' feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a -f -p passwall_packages
           ./scripts/feeds install -a -f -p passwall_luci
