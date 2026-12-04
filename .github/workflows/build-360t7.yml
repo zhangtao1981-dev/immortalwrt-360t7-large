@@ -28,7 +28,8 @@ jobs:
 
       - name: Clone ImmortalWrt source
         run: |
-          git clone --depth 1 -b openwrt-24.10 https://github.com openwrt
+          GH="https://github.com"
+          git clone --depth 1 -b openwrt-24.10 "${GH}/immortalwrt/immortalwrt.git" openwrt
 
       - name: Modify 360T7 DTS to expand UBI partition
         working-directory: ./openwrt
@@ -42,8 +43,9 @@ jobs:
       - name: Add PassWall feeds & Update
         working-directory: ./openwrt
         run: |
-          sed -i '1i src-git passwall_packages https://github.com' feeds.conf.default
-          sed -i '2i src-git passwall_luci https://github.com' feeds.conf.default
+          GH="https://github.com"
+          sed -i "1i src-git passwall_packages ${GH}/Openwrt-Passwall/openwrt-passwall-packages.git;main" feeds.conf.default
+          sed -i "2i src-git passwall_luci ${GH}/Openwrt-Passwall/openwrt-passwall.git;main" feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a -f -p passwall_packages
           ./scripts/feeds install -a -f -p passwall_luci
