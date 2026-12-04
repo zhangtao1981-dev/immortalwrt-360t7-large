@@ -1,4 +1,4 @@
-name: Build ImmortalWrt 360T7 (112M + PassWall)
+name: Build ImmortalWrt 360T7 (Stock U-Boot 122M + PassWall)
 
 on:
   workflow_dispatch:
@@ -28,25 +28,34 @@ jobs:
 
       - name: Clone ImmortalWrt source
         run: |
-          git clone --depth 1 -b openwrt-24.10 https://github.com/immortalwrt/immortalwrt.git openwrt
+          git clone --depth 1 -b openwrt-24.10 https://github.com openwrt
+
+      - name: Modify 360T7 DTS to expand UBI partition
+        working-directory: ./openwrt
+        run: |
+          DTS_FILE="target/linux/mediatek/dts/mt7981b-qihoo-360t7.dts"
+          sed -i 's/reg = <0x580000 0x3a80000>;/reg = <0x580000 0x7a80000>;/' "$DTS_FILE"
+          sed -i '/partition@4000000/,/};/d' "$DTS_FILE"
+          echo "=== 验证修改后的 DTS 分区表 ==="
+          grep -A 25 "partitions {" "$DTS_FILE"
 
       - name: Add PassWall feeds & Update
         working-directory: ./openwrt
         run: |
-          sed -i '1i src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main' feeds.conf.default
-          sed -i '2i src-git passwall_luci https://github.com/Openwrt-Passwall/openwrt-passwall.git;main' feeds.conf.default
+          sed -i '1i src-git passwall_packages https://github.com' feeds.conf.default
+          sed -i '2i src-git passwall_luci https://github.com' feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a -f -p passwall_packages
           ./scripts/feeds install -a -f -p passwall_luci
           ./scripts/feeds install -a
 
-      - name: Configure 360T7 (112M) & PassWall
+      - name: Configure 360T7 (Stock U-Boot) & PassWall
         working-directory: ./openwrt
         run: |
           cat << 'EOF' > .config
           CONFIG_TARGET_mediatek=y
           CONFIG_TARGET_mediatek_filogic=y
-          CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7-ubootmod=y
+          CONFIG_TARGET_mediatek_filogic_DEVICE_qihoo_360t7=y
           
           # 基础系统与中文界面
           CONFIG_LUCI_LANG_zh_Hans=y
@@ -60,7 +69,7 @@ jobs:
           CONFIG_PACKAGE_dnsmasq_full_ipset=y
           CONFIG_PACKAGE_dnsmasq_full_nftset=y
           
-          # PassWall 插件及常用核心 (112MB 空间充足，可按需增减)
+          # PassWall 插件及常用核心
           CONFIG_PACKAGE_luci-app-passwall=y
           CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=y
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y
@@ -86,5 +95,5 @@ jobs:
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: ImmortalWrt-360T7-PassWall-112M
+          name: ImmortalWrt-360T7-StockUboot-122M-PassWall
           path: openwrt/bin/targets/mediatek/filogic/*360t7*
